@@ -1,0 +1,36 @@
+// Prisma schema for BookKeep — daily expense tracker
+// Datasource: Neon (Serverless PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// One income entry per user per month (upserted when the user sets it).
+model Income {
+  id        String   @id @default(uuid())
+  userId    String
+  amount    Float
+  monthYear String // "MM-YYYY", the month this income belongs to
+  createdAt DateTime @default(now())
+
+  @@unique([userId, monthYear])
+  @@index([userId])
+}
+
+/// A single expense line item.
+model Expense {
+  id        String   @id @default(uuid())
+  userId    String
+  itemName  String
+  amount    Float
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([userId, date])
+}

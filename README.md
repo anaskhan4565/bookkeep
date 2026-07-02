@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BookKeep — Daily Expense Tracker
 
-## Getting Started
+A mobile-first web app for tracking daily income and expenses, one month at a
+time. Multi-user with secure, persistent authentication.
 
-First, run the development server:
+## Tech stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Next.js 16** (App Router, React 19, Server Actions)
+- **Tailwind CSS v4** — mobile-first, app-like UI
+- **Neon** — free serverless PostgreSQL
+- **Prisma 6** — schema & type-safe queries
+- **Clerk** — authentication & persistent sessions
+- **Vercel** — deployment
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Email/password + social sign-in via Clerk (all routes protected by middleware).
+- **Monthly books** — each month is a fresh account. Entries always belong to the current month; when a new month begins, a nudge prompts you to set that month's income.
+- **Month history** — browse past months' books (income, spent, ended-with balance, and all entries) via the ← → month switcher. Past books are read-only, enforced server-side too.
+- Dashboard with **Remaining Balance**, **Income**, and **Spent** for the selected month (computed server-side), in **PKR**.
+- Floating **Add Expense** button → item, amount (Rs), and date/time (defaults to now, limited to the current month).
+- Expenses **grouped by day** with daily subtotals ("Today", "Yesterday", …) and one-tap delete with confirm.
+- Set / update **monthly income** manually each month.
+- **Installable** — PWA manifest lets you "Add to Home Screen" on your phone.
+- Every database query is scoped to the Clerk `userId`, so users only ever see their own data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Getting started (local)
 
-## Learn More
+1. **Install dependencies**
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. **Create a Neon database** at [neon.tech](https://neon.tech) and copy the
+   **pooled** connection string.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. **Create a Clerk application** at [dashboard.clerk.com](https://dashboard.clerk.com)
+   and copy the Publishable Key and Secret Key.
 
-## Deploy on Vercel
+4. **Configure environment variables** — copy `.env.example` to `.env` and fill
+   in the values:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   cp .env.example .env
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5. **Push the schema to Neon**
+
+   ```bash
+   npx prisma db push
+   ```
+
+6. **Run the dev server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Deploying to Vercel
+
+1. Push this repo to GitHub and import it at [vercel.com/new](https://vercel.com/new).
+2. Add these **Environment Variables** in the Vercel project settings:
+
+   | Variable | Where to find it |
+   | --- | --- |
+   | `DATABASE_URL` | Neon → Connection Details (use the **pooled** string) |
+   | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk → API Keys |
+   | `CLERK_SECRET_KEY` | Clerk → API Keys |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | `/sign-in` |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-up` |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | `/` |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | `/` |
+
+3. Deploy. `prisma generate` runs automatically on install (`postinstall`).
+   Run `npx prisma db push` once against your production database to create the
+   tables (locally with the production `DATABASE_URL`, or via a Neon SQL editor).
+
+## Notes
+
+- Change the display currency in [`src/lib/utils.ts`](src/lib/utils.ts)
+  (`CURRENCY` / `LOCALE`) — set to PKR (`Rs`).
+- Auth is enforced in [`src/proxy.ts`](src/proxy.ts) (Next 16's renamed
+  `middleware`); every route except `/sign-in` and `/sign-up` requires a session.
